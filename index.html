@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cupid Valentine Run</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: "Comic Sans MS", cursive;
+    background: linear-gradient(
+        135deg,
+        #ff69b4,
+        #c77dff,
+        #ffc0cb,
+        #b5179e,
+        #ff85c2
+    );
+    background-size: 400% 400%;
+    animation: bgAnim 10s infinite alternate;
+}
+
+@keyframes bgAnim {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+}
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* HUD */
+#hud {
+    position: absolute;
+    top: 10px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    color: white;
+    font-size: 18px;
+    z-index: 10;
+}
+
+#bar {
+    position: absolute;
+    top: 45px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    height: 14px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #b5179e;
+}
+
+#barFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff4ecd, #9b5de5);
+    transition: width 0.3s;
+}
+
+/* Cupid */
+#cupid {
+    position: absolute;
+    left: 90px;
+    bottom: 120px;
+    font-size: 48px;
+}
+
+#cupid::after {
+    content: "🏹";
+    position: absolute;
+    right: -22px;
+    top: 12px;
+    font-size: 26px;
+}
+
+/* Hearts */
+.heart {
+    position: absolute;
+    font-size: 38px;
+}
+
+/* Overlay */
+#overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    z-index: 20;
+}
+
+#overlay h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+}
+
+#overlay button {
+    padding: 14px 28px;
+    font-size: 20px;
+    border-radius: 25px;
+    border: none;
+    background: linear-gradient(90deg, hotpink, #9b5de5);
+    color: white;
+    cursor: pointer;
+}
+
+/* Messages */
+#message {
+    position: absolute;
+    bottom: 30px;
+    width: 100%;
+    text-align: center;
+    font-size: 22px;
+    color: white;
+}
+
+#retry {
+    display: none;
+    position: absolute;
+    top: 60%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 24px;
+    font-size: 18px;
+    border-radius: 22px;
+    border: none;
+    background: linear-gradient(90deg, hotpink, #9b5de5);
+    color: white;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <div id="hud">
+        <div>Score: <span id="score">0</span></div>
+        <div>Time: <span id="time">30</span>s</div>
+    </div>
+
+    <div id="bar"><div id="barFill"></div></div>
+
+    <div id="cupid">🧚‍♀️</div>
+
+    <div id="message"></div>
+
+    <button id="retry">Retry 💜</button>
+
+    <div id="overlay">
+        <h1>💘 Cupid Valentine Run 💘</h1>
+        <p>Tap to jump over heartbreaks 💔</p>
+        <button id="startBtn">Tap to Play</button>
+    </div>
+</div>
+
+<script>
+const cupid = document.getElementById("cupid");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const barFill = document.getElementById("barFill");
+const message = document.getElementById("message");
+const retryBtn = document.getElementById("retry");
+const overlay = document.getElementById("overlay");
+const startBtn = document.getElementById("startBtn");
+
+let y = 120;
+let velocity = 0;
+const gravity = -0.5;
+const jumpPower = 15;
+
+let score = 0;
+let timeLeft = 30;
+let running = false;
+let gameOver = false;
+let timers = [];
+
+/* START GAME */
+startBtn.onclick = () => {
+    overlay.style.display = "none";
+    running = true;
+    startTimer();
+    spawnHearts();
+};
+
+/* TIMER */
+function startTimer() {
+    timers.push(setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+    }, 1000));
+}
+
+/* JUMP */
+function jump() {
+    if (!running || gameOver) return;
+    if (y <= 125) velocity = jumpPower;
+}
+
+document.addEventListener("click", jump);
+document.addEventListener("touchstart", jump);
+
+/* PHYSICS */
+timers.push(setInterval(() => {
+    if (!running || gameOver) return;
+
+    velocity += gravity;
+    y += velocity;
+
+    if (y < 120) {
+        y = 120;
+        velocity = 0;
+    }
+
+    cupid.style.bottom = y + "px";
+}, 20));
+
+/* HEARTS */
+function spawnHearts() {
+    timers.push(setInterval(() => {
+        if (gameOver) return;
+
+        const heart = document.createElement("div");
+        heart.className = "heart";
+        heart.textContent = "💔";
+        heart.style.left = window.innerWidth + "px";
+        heart.style.bottom = "120px";
+        game.appendChild(heart);
+
+        let hx = window.innerWidth;
+        let resolved = false;
+
+        const move = setInterval(() => {
+            if (gameOver) {
+                clearInterval(move);
+                heart.remove();
+                return;
+            }
+
+            hx -= 5;
+            heart.style.left = hx + "px";
+
+            const c = cupid.getBoundingClientRect();
+            const h = heart.getBoundingClientRect();
+
+            // Collision = -10
+            if (!resolved &&
+                c.left < h.right &&
+                c.right > h.left &&
+                c.bottom > h.top &&
+                c.top < h.bottom
+            ) {
+                resolved = true;
+                score = Math.max(0, score - 10);
+                updateScore();
+                heart.textContent = "💥";
+            }
+
+            // Successful jump = +10 (wide clearance)
+            if (!resolved && hx < c.left && y > 200) {
+                resolved = true;
+                score += 10;
+                updateScore();
+            }
+
+            if (hx < -60) {
+                clearInterval(move);
+                heart.remove();
+            }
+        }, 20);
+    }, 1400));
+}
+
+/* SCORE */
+function updateScore() {
+    scoreEl.textContent = score;
+    barFill.style.width = Math.min(score, 100) + "%";
+}
+
+/* END GAME */
+function endGame() {
+    gameOver = true;
+    running = false;
+    timers.forEach(t => clearInterval(t));
+    message.textContent = `💘 Time’s up! Final Score: ${score} 💘`;
+    retryBtn.style.display = "block";
+}
+
+/* RETRY */
+retryBtn.onclick = () => location.reload();
+</script>
+
+</body>
+</html>
